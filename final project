@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Campus Study Circle Finder</title>
+<style>
+
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+  --bg: white;           --text: darkslategray;  --card: white;
+  --head: darkslateblue; --headtext: white;      --headsub: lavender;
+  --accent: darkslateblue; --hover: mediumslateblue;
+  --border: lightsteelblue; --muted: gray;       --shadow: lightgray;
+  --goalbg: whitesmoke;  --err: firebrick;       --focus: gold;
+  --inputborder: slategray;
+  --boxA: lightcyan;  --boxB: lavenderblush;
+  --k1: honeydew; --k2: lemonchiffon; --k3: mistyrose; --k4: lavender;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: black;           --text: gainsboro;      --card: darkslategray;
+    --head: midnightblue;  --headsub: lightsteelblue;
+    --accent: slateblue;   --hover: darkslateblue;
+    --border: slategray;   --muted: darkgray;      --shadow: black;
+    --goalbg: black;       --err: lightcoral;      --inputborder: lightslategray;
+    --boxA: midnightblue; --boxB: indigo;
+    --k1: darkgreen; --k2: saddlebrown; --k3: maroon; --k4: darkslateblue;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: black;           --text: gainsboro;      --card: darkslategray;
+  --head: midnightblue;  --headsub: lightsteelblue;
+  --accent: slateblue;   --hover: darkslateblue;
+  --border: slategray;   --muted: darkgray;      --shadow: black;
+  --goalbg: black;       --err: lightcoral;      --inputborder: lightslategray;
+  --boxA: midnightblue; --boxB: indigo;
+  --k1: darkgreen; --k2: saddlebrown; --k3: maroon; --k4: darkslateblue;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  background-color: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+
+header, footer { background-color: var(--head); color: var(--headtext); text-align: center; }
+header { padding: 28px 20px; }
+header h1 { margin: 0 0 6px; }
+header p { margin: 0 0 14px; color: var(--headsub); }
+header p.lpu { color: gold; font-weight: bold; margin-bottom: 8px; }
+header input { background-color: white; color: darkslategray; border: none; }
+footer { padding: 20px 16px; margin-top: 24px; }
+footer p { margin: 4px 0; }
+footer .team { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; color: var(--headsub); }
+
+main { max-width: 900px; margin: 0 auto; padding: 16px; }
+h2 { color: var(--accent); }
+
+
+.box {
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+}
+.box h2 { margin-top: 0; }
+.boxA { background-color: var(--boxA); }
+.boxB { background-color: var(--boxB); }
+
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.field { display: flex; flex-direction: column; font-size: 13px; gap: 2px; }
+.field.grow { flex: 1; min-width: 200px; }
+
+input, select, button {
+  font-family: inherit;
+  font-size: 15px;
+  padding: 8px;
+  border: 1px solid var(--inputborder);
+  border-radius: 4px;
+  background-color: var(--card);
+  color: var(--text);
+}
+button { background-color: var(--accent); color: white; border: none; cursor: pointer; }
+button:hover { background-color: var(--hover); }
+button:focus, input:focus, select:focus { outline: 3px solid var(--focus); }
+button:disabled { background-color: darkgray; color: black; cursor: not-allowed; }
+button.leave { background-color: var(--muted); color: black; }
+button.danger { background-color: firebrick; margin-left: 6px; }
+button.danger:hover { background-color: darkred; }
+#search { flex: 1; min-width: 160px; }
+#nCap { width: 80px; }
+#formMsg { margin: 8px 0 0; color: var(--err); min-height: 1em; }
+.createBtnWrap { align-self: flex-end; }
+
+/* ===== Group card ===== */
+.card {
+  border: 0 solid var(--accent);
+  border-left-width: 8px;
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 1px 4px var(--shadow);
+  transition: transform 0.15s;
+}
+.card:hover { transform: translateY(-2px); }
+#groupList .card:nth-child(4n+1) { background-color: var(--k1); }
+#groupList .card:nth-child(4n+2) { background-color: var(--k2); }
+#groupList .card:nth-child(4n+3) { background-color: var(--k3); }
+#groupList .card:nth-child(4n+4) { background-color: var(--k4); }
+.card h3 { margin: 0 0 2px; }
+.subName { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.note { margin: 6px 0; font-style: italic; }
+
+.tag, .chip {
+  display: inline-block;
+  padding: 2px 10px;
+  margin: 0 6px 4px 0;
+  border-radius: 10px;
+  font-size: 13px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+}
+.tag.full { background-color: firebrick; color: white; border-color: firebrick; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.chip { border-radius: 14px; font-size: 14px; margin: 0; }
+.chip.me { background-color: var(--accent); color: white; border-color: var(--accent); }
+.members { margin: 8px 0; }
+
+.goals { background-color: var(--goalbg); border-radius: 6px; padding: 8px 12px; margin-top: 10px; }
+.goals ul { list-style: none; padding: 0; margin: 6px 0; }
+.goals li { display: flex; align-items: center; gap: 6px; }
+.goals li label { flex: 1; }
+.goals li.done span { text-decoration: line-through; color: var(--muted); }
+.goalAdd { display: flex; gap: 6px; }
+.goalAdd input { flex: 1; min-width: 0; }
+.x { background-color: transparent; color: var(--muted); padding: 0 8px; font-size: 18px; }
+.x:hover { background-color: firebrick; color: white; }
+.bar { background-color: var(--border); border-radius: 6px; height: 10px; margin: 6px 0; overflow: hidden; }
+.fill { background-color: mediumseagreen; height: 100%; transition: width 0.4s; }
+.empty { color: var(--muted); font-style: italic; }
+
+/* Pop-up message */
+#toast {
+  position: fixed; left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%) translateY(80px);
+  background-color: var(--accent); color: white;
+  padding: 10px 18px; border-radius: 20px;
+  opacity: 0; transition: all 0.3s; pointer-events: none;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.more { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.more input { padding: 0; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 600px) {
+  .row { flex-direction: column; }
+  #nCap { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Campus Study Circle Finder</h1>
+  <p class="lpu">A Lovely Professional University (LPU) project</p>
+  <p>Find a peer study group for your exam, or start your own.</p>
+  <label>Your name:
+    <input type="text" id="myName" placeholder="e.g. Ashish">
+  </label>
+</header>
+
+<main>
+
+  <!-- ===== FILTERS ===== -->
+  <section class="box boxA">
+    <h2>Find a group</h2>
+    <div class="row">
+      <select id="fSem" aria-label="Semester"></select>
+      <select id="fSubject" aria-label="Subject"></select>
+      <select id="fUnit" aria-label="Unit"></select>
+      <select id="fExam" aria-label="Target exam">
+        <option value="">Midterm and Final</option>
+        <option>Midterm</option><option>Final</option>
+      </select>
+      <select id="fMode" aria-label="Online or offline">
+        <option value="">Online and Offline</option>
+        <option>Offline</option><option>Online</option>
+      </select>
+      <select id="fPace" aria-label="Study pace">
+        <option value="">Any pace</option>
+        <option value="Slow">Slow pace</option>
+        <option value="Medium">Medium pace</option>
+        <option value="Fast">Fast pace</option>
+      </select>
+      <input type="search" id="search" placeholder="Search unit or topic..." aria-label="Search">
+      <select id="fSort" aria-label="Sort groups">
+        <option value="">Newest first</option>
+        <option value="spots">Most spots left</option>
+        <option value="goals">Most goals done</option>
+      </select>
+      <label class="more"><input type="checkbox" id="fMore"> Show electives, minors and specialization</label>
+      <button class="leave" id="clearBtn">Clear filters</button>
+    </div>
+  </section>
+
+  <!-- ===== CREATE GROUP FORM ===== -->
+  <section class="box boxB">
+    <h2>Create a study group</h2>
+    <div class="row">
+      <div class="field">Semester <select id="nSem"></select></div>
+      <div class="field">Subject <select id="nSubject"></select></div>
+      <label class="more"><input type="checkbox" id="nMore"> Show electives, minors and specialization</label>
+      <div class="field">Unit <select id="nUnit"></select></div>
+      <div class="field grow">Specific topic (optional)
+        <input type="text" id="nTopic" placeholder="e.g. Practice numericals">
+      </div>
+      <div class="field">Exam
+        <select id="nExam"><option>Midterm</option><option>Final</option><option value="Both">Midterm and Final</option></select>
+      </div>
+      <div class="field">Pace
+        <select id="nPace">
+          <option value="Slow">Slow pace</option>
+          <option value="Medium">Medium pace</option>
+          <option value="Fast">Fast pace</option>
+          <option value="Any">Any pace</option>
+        </select>
+      </div>
+      <div class="field">Mode
+        <select id="nMode"><option>Offline</option><option>Online</option><option value="Both">Online and Offline</option></select>
+      </div>
+      <div class="field">Where <select id="nPlace"></select></div>
+      <div class="field">Max members
+        <input type="number" id="nCap" min="2" max="20" value="5">
+      </div>
+      <div class="createBtnWrap"><button id="createBtn">Create group</button></div>
+    </div>
+    <p id="formMsg"></p>
+    <p class="empty">Unit names are added for Semester 1. Other semesters show Unit I to Unit VI. Electives and minors depend on what you picked, so tick the box above to see them.</p>
+  </section>
+
+  <!-- ===== GROUP LIST ===== -->
+  <section>
+    <h2 id="countText">Study groups</h2>
+    <p id="stats" class="empty"></p>
+    <div id="groupList"></div>
+    <p><button class="leave" id="resetBtn">Reset all groups</button></p>
+  </section>
+
+</main>
+
+<footer>
+  <p><b>Campus Peer Study Group and Exam Prep Circle Finder</b></p>
+  <p>Project of Lovely Professional University (LPU) - Group G11</p>
+  <p class="team">
+    <span>Sarthak Chandra (12611076)</span>
+    <span>Vinayak Tiwari (12611854)</span>
+    <span>Ashish Kumar (12612198)</span>
+  </p>
+  <p>Made by these three students using HTML, CSS and JavaScript.</p>
+</footer>
+
+<div id="toast" role="status"></div>
+
+<script>
+// ===== 1. SUBJECTS aur UNITS (Semester 1, 2026-27) =====
+var subjects = [
+  { code: "PHY175", name: "Modern Physics and Electronics", units: [
+    "Unit I – Solid State Physics",
+    "Unit II – Fundamentals of Electricity and Devices",
+    "Unit III – Introduction to Number System and Logic Gates",
+    "Unit IV – Introduction to Combinational Logic Circuits",
+    "Unit V – Introduction to Sequential Logic Circuits",
+    "Unit VI – Introduction of Arduino and Sensors" ] },
+  { code: "MTH165", name: "Mathematics for Engineers", units: [
+    "Unit I – Matrix Methods and Linear Systems",
+    "Unit II – Differential Calculus and Its Applications",
+    "Unit III – Fundamentals of Integral Calculus",
+    "Unit IV – Multivariate Differentiation",
+    "Unit V – Multivariable Integration and Applications",
+    "Unit VI – Introduction to Fourier Series" ] },
+  { code: "INT108", name: "Python Programming", units: [
+    "Unit I – Setting Up Your Programming Environment",
+    "Unit II – Conditional and Iterative Statements",
+    "Unit III – Strings, Lists, Tuples and Dictionaries",
+    "Unit IV – Functions and Recursion",
+    "Unit V – Classes and Objects",
+    "Unit VI – Files, Exceptions and Regular Expressions" ] },
+  { code: "ECE120", name: "Basic Electronics Engineering Workshop", units: [
+    "The Electronics Expedition",
+    "Divider Quest",
+    "Diode Voltage Quest",
+    "Universal Gate Adventure",
+    "Adder Chronicles",
+    "Intelligent Systems" ] },
+  { code: "CSE326", name: "Internet Programming", units: [
+    "Unit I – HTML Fundamentals",
+    "Unit II – Semantic HTML and Forms",
+    "Unit III – Cascading Style Sheets",
+    "Unit IV – JavaScript Fundamentals",
+    "Unit V – Interactive Web Development",
+    "Unit VI – Web Application Development and Deployment" ] },
+  { code: "CSE111", name: "Orientation to Computing", units: [
+    "Unit I – Computational Thinking and Computing Environment",
+    "Unit II – Version Control and Cyber Security Basics",
+    "Unit III – Introduction to EDU-Revolution",
+    "Unit IV – Artificial Intelligence and Machine Learning",
+    "Unit V – Cohorts, Career Pathways and Professional Readiness",
+    "Unit VI – Professional Portfolio Development" ] },
+  { code: "CHE110", name: "Environmental Studies", units: [
+    "Unit I – Introduction and Sustainable Development",
+    "Unit II – Natural Resources and Ecosystem",
+    "Unit III – Biodiversity and Conservation",
+    "Unit IV – Environmental Pollution",
+    "Unit V – Disaster Management",
+    "Unit VI – Human Communities and Environment" ] }
+];
+
+
+for (var q = 0; q < subjects.length; q++) {
+  subjects[q].sem = 1;
+}
+
+var genericUnits = ["Unit I", "Unit II", "Unit III", "Unit IV", "Unit V", "Unit VI"];
+
+
+function addSubjects(sem, list) {
+  for (var i = 0; i < list.length; i++) {
+    var parts = list[i].split("|");
+    subjects.push({ sem: sem, code: parts[0], name: parts[1], units: genericUnits });
+  }
+}
+
+addSubjects(2, [
+  "CSE101|Computer Programming", "CSE121|Orientation to Computing-II", "CSE320|Software Engineering",
+  "INT306|Database Management Systems", "MTH166|Differential Equations and Vector Calculus",
+  "MTH401|Discrete Mathematics", "CHE110|Environmental Studies",
+  "ECE249|Basic Electrical and Electronics Engineering", "ECE279|Basic Electrical and Electronics Engineering Laboratory",
+  "MEC136|Engineering Drawing with Autocad", "PHY110|Engineering Physics",
+  "FRN601|French Language Skills I", "JAP601|Japanese-I", "PEL121|Advanced Communication Skills I",
+  "ECE182|Electronics for Robots", "ECE213|Digital Electronics"
+]);
+
+addSubjects(3, [
+  "CSD233|Design Thinking", "CSE202|Object Oriented Programming", "CSE205|Data Structures and Algorithms",
+  "CSE211|Computer Organization and Design", "CSE306|Computer Networks", "CSE423|Virtualization and Cloud Computing",
+  "ECE220|Signal and Systems", "INT335|Design Thinking", "INT428|Artificial Intelligence Essentials",
+  "MTH401|Discrete Mathematics", "FRN602|Foundation French II", "PEL132|Communication Skills-II",
+  "PEL134|Upper Intermediate Communication Skills-II", "PEL136|Advanced Communication Skills-II",
+  "CSC104|IT Fundamentals", "CSE252|Introduction to Artificial Intelligence and Machine Learning",
+  "CSE253|.NET Programming", "CSE276|Artificial Intelligence Foundations", "CSG202|Generative AI Fundamentals",
+  "ECE183|Mathematics for Robotics", "ECE244|Elements of Robotics", "ECE245|Elements of Robotics Laboratory",
+  "ECE246|Sensors for Robotics"
+]);
+
+addSubjects(4, [
+  "CSE211|Computer Organization and Design", "CSE310|Programming in Java", "CSE316|Operating Systems",
+  "CSE325|Operating Systems Laboratory", "CSE408|Design and Analysis of Algorithms",
+  "INT428|Artificial Intelligence Essentials", "MTH302|Probability and Statistics",
+  "PEA305|Analytical Skills-I", "PEA307|Advanced Analytical Skills-I",
+  "CSE274|Applied Machine Learning", "CSE275|Optimization Techniques for Machine Learning",
+  "INT219|Front End Web Developer", "INT222|Advanced Web Development", "INT242|Cyber Security Essentials",
+  "INT249|System Administration", "INT255|Mathematics Behind Machine Learning",
+  "CSC202|System Administration", "CSC203|Introduction to Blockchain", "ERT425|Entrepreneurship and Business Basics"
+]);
+
+addSubjects(5, [
+  "CSE408|Design and Analysis of Algorithms", "CSE376|Automated Testing", "CSE377|Web Automation Testing",
+  "CSE471|Deep Learning for Computer Vision", "CSE472|Deep Learning for Natural Language Processing",
+  "ECE128|Introduction to IoT Networking Protocols", "ECE237|Architecting Smart IoT Devices",
+  "INT234|Predictive Analytics", "INT244|Securing Computing Systems", "INT250|Digital Evidence Analysis",
+  "INT252|Web App Development with Reactjs", "INT257|Modern Web Application Development",
+  "INT312|Big Data Fundamentals", "INT363|Cloud Microservices", "INT364|Cloud Architecture and Implementation-II",
+  "INT331|Fundamentals of Devops", "CSE329|Prelude to Competitive Coding",
+  "CSE330|Competitive Coding Approaches-Techniques", "CSE333|Combinatorial Studies-I",
+  "PEA306|Analytical Skills-II", "PEA308|Advanced Analytical Skills-II", "PES390|Soft Skills",
+  "CSC301|Introduction to Cloud Computing", "CSC302|Securing Computing Systems", "CSC303|Digital Forensics",
+  "CSC307|Blockchain Architecture and Design-I"
+]);
+
+addSubjects(6, [
+  "CSE212|Electronic Devices and Circuits", "CSE332|Industry Ethics and Legal Issues",
+  "CSE357|Combinatorial Studies", "PES319|Soft Skills-II",
+  "INT221|MVC Programming", "INT245|Penetration Testing", "INT312|Big Data Fundamentals",
+  "INT327|Cloud Infrastructure and Resource Management", "INT345|Computer Vision",
+  "ENG607|Contemporary Prose and Poetry", "FIN213|Indian Financial System",
+  "FIN215|Mutual Funds and Exchange Traded Funds", "FST802|Indian Culture Studies", "GEO296|Human Geography",
+  "HIS292|Medieval Indian History and Culture", "INT332|Devops Virtualization and Configuration Management",
+  "INT347|Software Bots", "LAW352|Trademarks and Allied Laws", "MKT905|Search Engine Optimization",
+  "MTH265|Discrete Mathematics for Computing", "PSY292|Positive Psychology",
+  "CSE472|Deep Learning for Natural Language Processing", "INT396|Unsupervised Learning"
+]);
+
+addSubjects(7, [
+  "CSE379|Mobile Automated Testing", "ECE140|Workshop on IoT for Digital Society",
+  "INT251|Malware Analysis and Cyber Defence", "INT253|Web Development in Python Using Django",
+  "INT315|Cluster Computing", "INT328|Network Virtualization and Cloud Security", "INT422|Deep Learning",
+  "ENG608|Contemporary Drama", "FST803|Fashion Design Process",
+  "CSE403|Network Security and Cryptography", "CSE406|Advanced Java Programming",
+  "CSE434|Game Development in 3D", "CSE436|Blockchain", "CSE476|Agentic AI and Intelligent Automation",
+  "CSE493|Linux System Administration", "CSE494|Intelligent NoSQL Databases",
+  "INT372|iPhone Application Programming", "INT402|Modern Web Programming Tools and Techniques",
+  "INT411|Software Project Management", "INT416|Software Project Management Laboratory",
+  "CSE473|Large Language Models and Agentic AI"
+]);
+
+addSubjects(8, [
+  "MTH381|Number Theory and Cryptography", "PSY293|Psychology of High Performance"
+]);
+
+var coreCodes = {
+  2: ["CSE101", "CSE121", "CSE320", "INT306", "MTH166", "MTH401", "CHE110", "ECE249", "ECE279", "MEC136", "PHY110"],
+  3: ["CSD233", "CSE202", "CSE205", "CSE211", "CSE306", "CSE423", "ECE220", "INT428", "MTH401"],
+  4: ["CSE211", "CSE310", "CSE316", "CSE325", "CSE408", "INT428", "MTH302", "PEA305"],
+  5: ["CSE408"],
+  6: ["CSE212", "CSE332", "CSE357", "PES319"],
+  7: ["CSE403", "CSE406", "CSE434", "CSE436", "CSE476", "CSE493", "CSE494", "INT372", "INT402", "INT411", "INT416"],
+  8: ["MTH381", "PSY293"]
+};
+for (var w = 0; w < subjects.length; w++) {
+  var sb = subjects[w];
+  if (sb.sem >= 2 && coreCodes[sb.sem].indexOf(sb.code) === -1) {
+    sb.optional = true;
+  }
+}
+
+
+var places = {
+  Offline: ["Library", "Innovation Studio", "Classroom", "Computer Lab", "Hostel Common Room", "Cafeteria"],
+  Online: ["Google Meet", "Zoom", "Microsoft Teams", "Discord", "WhatsApp Group Call"],
+  Both: ["Any place"]
+};
+
+
+var groups = [
+  {
+    id: 1, sem: 1, subject: "CSE326", topic: "Unit IV – JavaScript Fundamentals", note: "",
+    exam: "Midterm", pace: "Medium", mode: "Offline", location: "Library", cap: 5,
+    members: ["Ashish", "Vinayak"],
+    goals: [
+      { text: "Cover Unit IV by Thursday", done: false },
+      { text: "Solve 10 array questions", done: true }
+    ]
+  },
+  {
+    id: 2, sem: 1, subject: "MTH165", topic: "Unit III – Fundamentals of Integral Calculus", note: "Previous year papers",
+    exam: "Final", pace: "Fast", mode: "Online", location: "Google Meet", cap: 4,
+    members: ["Sarthak", "Ashish", "Riya", "Kabir"],
+    goals: [{ text: "Finish previous year papers", done: false }]
+  },
+  {
+    id: 3, sem: 1, subject: "PHY175", topic: "Unit III – Introduction to Number System and Logic Gates", note: "",
+    exam: "Midterm", pace: "Slow", mode: "Offline", location: "Innovation Studio", cap: 6,
+    members: ["Simran"],
+    goals: [{ text: "Revise number system conversions", done: false }]
+  }
+];
+
+var nextId = 4;
+var myName = "";
+
+var listBox   = document.getElementById("groupList");
+var countText = document.getElementById("countText");
+var nameInput = document.getElementById("myName");
+
+
+function fillSelect(id, values, labels, firstText) {
+  var sel = document.getElementById(id);
+  sel.innerHTML = "";
+  if (firstText) {
+    var first = document.createElement("option");
+    first.value = "";
+    first.textContent = firstText;
+    sel.appendChild(first);
+  }
+  for (var i = 0; i < values.length; i++) {
+    var o = document.createElement("option");
+    o.value = values[i];
+    o.textContent = labels ? labels[i] : values[i];
+    sel.appendChild(o);
+  }
+}
+
+function findSubject(code, sem) {
+  for (var i = 0; i < subjects.length; i++) {
+    // semester diya ho to code aur semester dono match karo (MTH401 jaise subject do semesters mein hain)
+    if (subjects[i].code === code && (!sem || subjects[i].sem === sem)) return subjects[i];
+  }
+  return { code: code, name: "", units: [] };
+}
+
+function setupDropdowns() {
+  var nums = [1, 2, 3, 4, 5, 6, 7, 8];
+  var labels = [];
+  for (var i = 0; i < nums.length; i++) { labels.push("Semester " + nums[i]); }
+  fillSelect("fSem", nums, labels, "All semesters");
+  fillSelect("nSem", nums, labels);
+  updateFilterSubjects();
+  updateSubjects();
+  updatePlaces();
+}
+
+
+function subjectOptions(sem, selectId, firstText, showMore) {
+  var codes = [], labels = [];
+  for (var i = 0; i < subjects.length; i++) {
+    if (subjects[i].optional && !showMore) continue;   // optional subject tabhi dikhao jab box tick ho
+    if (sem === "" || subjects[i].sem === Number(sem)) {
+      codes.push(subjects[i].code);
+      labels.push(subjects[i].code + " - " + subjects[i].name);
+    }
+  }
+  fillSelect(selectId, codes, labels, firstText);
+}
+
+function updateFilterSubjects() {
+  subjectOptions(document.getElementById("fSem").value, "fSubject", "All subjects", document.getElementById("fMore").checked);
+  updateFilterUnits();
+}
+
+function updateFilterUnits() {      // subject chunte hi uske units filter mein aa jaate hain
+  var code = document.getElementById("fSubject").value;
+  var sem = Number(document.getElementById("fSem").value);
+  var units = code === "" ? [] : findSubject(code, sem).units;
+  fillSelect("fUnit", units, null, "All units");
+}
+
+function updateSubjects() {          // semester badalte hi uske subjects dikhao
+  subjectOptions(document.getElementById("nSem").value, "nSubject", "", document.getElementById("nMore").checked);
+  updateUnits();
+}
+
+function updateUnits() {             // subject badalte hi uske units dikhao
+  var s = findSubject(document.getElementById("nSubject").value, Number(document.getElementById("nSem").value));
+  fillSelect("nUnit", s.units, null, "All units");
+}
+
+function updatePlaces() {     // Online / Offline badalte hi jagahein badlo
+  fillSelect("nPlace", places[document.getElementById("nMode").value]);
+}
+
+
+function saveAll() {
+  try {
+    localStorage.setItem("studyData2", JSON.stringify({ groups: groups, nextId: nextId }));
+    localStorage.setItem("studyName", myName);
+  } catch (e) { }
+}
+
+function loadSaved() {
+  try {
+    var s = localStorage.getItem("studyData2");
+    if (s) {
+      var d = JSON.parse(s);
+      groups = d.groups;
+      nextId = d.nextId;
+    }
+    myName = localStorage.getItem("studyName") || "";
+    nameInput.value = myName;
+  } catch (e) { }
+}
+
+
+var toastTimer;
+function toast(text) {
+  var t = document.getElementById("toast");
+  t.textContent = text;
+  t.className = "show";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.className = ""; }, 2200);
+}
+
+
+function safe(text) {
+  var div = document.createElement("div");
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function percentDone(g) {
+  if (g.goals.length === 0) return 0;
+  var done = 0;
+  for (var i = 0; i < g.goals.length; i++) {
+    if (g.goals[i].done) done++;
+  }
+  return Math.round(done * 100 / g.goals.length);
+}
+
+function sortedGroups() {
+  var list = groups.slice();
+  var how = document.getElementById("fSort").value;
+  if (how === "spots") {
+    list.sort(function (a, b) { return (b.cap - b.members.length) - (a.cap - a.members.length); });
+  }
+  if (how === "goals") {
+    list.sort(function (a, b) { return percentDone(b) - percentDone(a); });
+  }
+  return list;
+}
+
+function findGroup(id) {
+  for (var i = 0; i < groups.length; i++) {
+    if (groups[i].id === id) return groups[i];
+  }
+}
+
+
+function showGroups() {
+  var fSubject = document.getElementById("fSubject").value;
+  var fSem     = document.getElementById("fSem").value;
+  var fUnit    = document.getElementById("fUnit").value;
+  var fExam    = document.getElementById("fExam").value;
+  var fMode    = document.getElementById("fMode").value;
+  var fPace    = document.getElementById("fPace").value;
+  var fSearch  = document.getElementById("search").value.toLowerCase().trim();
+
+  var html = "";
+  var count = 0;
+  var list = sortedGroups();
+
+  for (var i = 0; i < list.length; i++) {
+    var g = list[i];
+    var mode = g.mode || "Offline";     // purane groups mein mode nahi tha
+
+    // filter check
+    if (fSem !== "" && (g.sem || 1) !== Number(fSem)) continue;
+    if (fSubject !== "" && g.subject !== fSubject) continue;
+    // "Both" / "Any" wale groups har filter mein dikhte hain
+    if (fUnit !== "" && g.topic !== fUnit && g.topic !== "All units") continue;
+    if (fExam !== "" && g.exam !== fExam && g.exam !== "Both") continue;
+    if (fMode !== "" && mode !== fMode && mode !== "Both") continue;
+    if (fPace !== "" && g.pace !== fPace && g.pace !== "Any") continue;
+    var text = (g.topic + " " + (g.note || "")).toLowerCase();
+    if (fSearch !== "" && text.indexOf(fSearch) === -1) continue;
+
+    count++;
+    var isFull = g.members.length >= g.cap;
+    var isMember = g.members.indexOf(myName) !== -1;
+
+    var btn;
+    if (isMember) {
+      btn = '<button class="leave" onclick="leaveGroup(' + g.id + ')">Leave circle</button>';
+    } else if (isFull) {
+      btn = '<button disabled>Group full</button>';
+    } else {
+      btn = '<button onclick="joinGroup(' + g.id + ')">Join Study Circle</button>';
+    }
+
+    var goalsHtml = "";
+    for (var j = 0; j < g.goals.length; j++) {
+      var goal = g.goals[j];
+      goalsHtml += '<li class="' + (goal.done ? "done" : "") + '">' +
+        '<label><input type="checkbox" ' + (goal.done ? "checked" : "") +
+        ' onchange="toggleGoal(' + g.id + ',' + j + ')"> ' +
+        '<span>' + safe(goal.text) + '</span></label>' +
+        '<button class="x" title="Remove goal" onclick="removeGoal(' + g.id + ',' + j + ')">\u00d7</button></li>';
+    }
+
+    var chips = "";
+    for (var m = 0; m < g.members.length; m++) {
+      chips += '<span class="chip' + (g.members[m] === myName ? ' me' : '') + '">' + safe(g.members[m]) + '</span>';
+    }
+    var percent = percentDone(g);
+    var spots = g.cap - g.members.length;
+    var delBtn = "";
+    if (g.owner && g.owner === myName) {
+      delBtn = ' <button class="danger" onclick="deleteGroup(' + g.id + ')">Delete group</button>';
+    }
+
+    html +=
+      '<div class="card">' +
+        '<h3>' + g.subject + ': ' + safe(g.topic) + '</h3>' +
+        '<p class="subName">' + safe(findSubject(g.subject, g.sem || 1).name) + '</p>' +
+        '<span class="tag">Semester ' + (g.sem || 1) + '</span>' +
+        '<span class="tag">' + (g.exam === "Both" ? "Midterm and Final" : g.exam + " exam") + '</span>' +
+        '<span class="tag">' + (g.pace === "Any" ? "Any pace" : g.pace + " pace") + '</span>' +
+        '<span class="tag">' + (mode === "Both" ? "Online and Offline" : mode) + ': ' + safe(g.location) + '</span>' +
+        (isFull ? '<span class="tag full">Full</span>' : '') +
+        (g.note ? '<p class="note">Focus: ' + safe(g.note) + '</p>' : '') +
+        '<p class="members"><b>Members (' + g.members.length + '/' + g.cap + ')</b> - ' +
+          (spots > 0 ? spots + ' spot(s) left' : 'no spots left') + '</p>' +
+        '<div class="chips">' + chips + '</div>' +
+        btn + delBtn +
+        '<div class="goals"><b>Revision goals: ' + percent + '% done</b>' +
+          '<div class="bar"><div class="fill" style="width:' + percent + '%"></div></div>' +
+          '<ul>' + goalsHtml + '</ul>' +
+          '<div class="goalAdd">' +
+            '<input type="text" id="goalInput' + g.id + '" placeholder="Add a goal" aria-label="New goal" ' +
+              'onkeydown="if(event.key==\'Enter\'){addGoal(' + g.id + ')}">' +
+            '<button onclick="addGoal(' + g.id + ')">Add goal</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  if (count === 0) {
+    html = '<p class="empty">No groups match these filters. Create one above.</p>';
+  }
+  listBox.innerHTML = html;
+  countText.textContent = "Study groups (" + count + ")";
+
+  var spotsOpen = 0, people = 0;
+  for (var s = 0; s < groups.length; s++) {
+    spotsOpen += groups[s].cap - groups[s].members.length;
+    people += groups[s].members.length;
+  }
+  document.getElementById("stats").textContent =
+    groups.length + " groups in total, " + people + " students joined, " + spotsOpen + " spots open.";
+  saveAll();
+}
+
+// ===== 8. Join / Leave / Goals / Delete =====
+function joinGroup(id) {
+  if (myName === "") { alert("Please enter your name at the top first."); return; }
+  var g = findGroup(id);
+  if (g.members.length < g.cap && g.members.indexOf(myName) === -1) {
+    g.members.push(myName);
+    toast("You joined " + g.subject + " circle!");
+  }
+  showGroups();
+}
+
+function leaveGroup(id) {
+  var g = findGroup(id);
+  var pos = g.members.indexOf(myName);
+  if (pos !== -1) g.members.splice(pos, 1);
+  toast("You left the circle");
+  showGroups();
+}
+
+function toggleGoal(id, index) {
+  var g = findGroup(id);
+  g.goals[index].done = !g.goals[index].done;
+  if (percentDone(g) === 100) toast("All goals done for " + g.subject + "!");
+  showGroups();
+}
+
+function removeGoal(id, index) {
+  findGroup(id).goals.splice(index, 1);
+  showGroups();
+}
+
+function addGoal(id) {
+  var input = document.getElementById("goalInput" + id);
+  var text = input.value.trim();
+  if (text === "") return;
+  findGroup(id).goals.push({ text: text, done: false });
+  showGroups();
+}
+
+function deleteGroup(id) {
+  if (!confirm("Do you want to delete this group?")) return;
+  for (var i = 0; i < groups.length; i++) {
+    if (groups[i].id === id) { groups.splice(i, 1); break; }
+  }
+  toast("Group deleted");
+  showGroups();
+}
+
+
+document.getElementById("createBtn").onclick = function () {
+  var cap = Number(document.getElementById("nCap").value);
+  var msg = document.getElementById("formMsg");
+
+  if (myName === "") { msg.textContent = "Please enter your name at the top first."; return; }
+  if (cap < 2)       { msg.textContent = "Max members must be at least 2."; return; }
+
+  groups.unshift({
+    id: nextId++,
+    sem: Number(document.getElementById("nSem").value),
+    subject: document.getElementById("nSubject").value,
+    topic: document.getElementById("nUnit").value || "All units",
+    note: document.getElementById("nTopic").value.trim(),
+    exam: document.getElementById("nExam").value,
+    pace: document.getElementById("nPace").value,
+    mode: document.getElementById("nMode").value,
+    location: document.getElementById("nPlace").value,
+    cap: cap,
+    members: [myName],
+    owner: myName,
+    goals: []
+  });
+
+  msg.textContent = "";
+  document.getElementById("nTopic").value = "";
+  toast("Group created!");
+  showGroups();
+};
+
+
+nameInput.oninput = function () {
+  myName = nameInput.value.trim();
+  showGroups();
+};
+document.getElementById("nSubject").onchange = updateUnits;
+document.getElementById("nSem").onchange = updateSubjects;
+document.getElementById("nMore").onchange = updateSubjects;
+document.getElementById("fMore").onchange = updateFilterSubjects;
+document.getElementById("nMode").onchange = updatePlaces;
+
+var filterIds = ["fSem", "fSubject", "fUnit", "fExam", "fMode", "fPace", "fSort"];
+for (var f = 0; f < filterIds.length; f++) {
+  document.getElementById(filterIds[f]).onchange = showGroups;
+}
+// Semester badalne par subject list bhi badalni chahiye
+document.getElementById("fSem").onchange = function () {
+  updateFilterSubjects();
+  showGroups();
+};
+document.getElementById("fSubject").onchange = function () {
+  updateFilterUnits();
+  showGroups();
+};
+document.getElementById("search").oninput = showGroups;
+
+document.getElementById("clearBtn").onclick = function () {
+  for (var f = 0; f < filterIds.length; f++) {
+    document.getElementById(filterIds[f]).value = "";
+  }
+  document.getElementById("fMore").checked = false;
+  updateFilterSubjects();
+  document.getElementById("search").value = "";
+  showGroups();
+};
+
+document.getElementById("resetBtn").onclick = function () {
+  if (confirm("Do you want to reset all groups?")) {
+    try { localStorage.removeItem("studyData2"); } catch (e) { }
+    location.reload();
+  }
+};
+
+
+setupDropdowns();
+loadSaved();
+showGroups();
+</script>
+</body>
+</html>
