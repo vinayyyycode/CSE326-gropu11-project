@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Peer Study Group and Exam Prep Circle Finder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>Campus Study Circle Finder</h1>
+    <p>Find a peer study group for your exam, or start your own.</p>
+    <label>Your name:
+      <input type="text" id="myName" placeholder="e.g. Ashish">
+    </label>
+  </header>
+
+  <main>
+
+    <section class="box" id="filterBox">
+      <h2>Find a group</h2>
+      <div class="row">
+        <select id="fSubject">
+          <option value="">All subjects</option>
+          <option>INT108</option>
+          <option>CHE110</option>
+          <option>ECE120</option>
+          <option>CSE111</option>
+          <option>CSE326</option>
+          <option>PHY175</option>
+          <option>MTH165</option>
+        </select>
+
+        <select id="fExam">
+          <option value="">Midterm and Final</option>
+          <option>Midterm</option>
+          <option>Final</option>
+        </select>
+
+        <select id="fPace">
+          <option value="">Any pace</option>
+          <option>Slow</option>
+          <option>Medium</option>
+          <option>Fast</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="box" id="createBox">
+      <h2>Create a study group</h2>
+      <div class="row">
+        <select id="nSubject">
+          <option>INT108</option>
+          <option>CHE110</option>
+          <option>ECE120</option>
+          <option>CSE111</option>
+          <option>CSE326</option>
+          <option>PHY175</option>
+          <option>MTH165</option>
+        </select>
+
+        <input type="text" id="nTopic" placeholder="Study topic (e.g. Unit 3 Thermodynamics)">
+
+        <select id="nExam">
+          <option>Midterm</option>
+          <option>Final</option>
+        </select>
+
+        <select id="nPace">
+          <option>Slow</option>
+          <option>Medium</option>
+          <option>Fast</option>
+        </select>
+
+        <select id="nLocation">
+          <option>Library 2nd Floor</option>
+          <option>Lawn</option>
+          <option>Cafeteria</option>
+        </select>
+
+        <input type="number" id="nCap" min="2" max="20" value="5" title="Max members">
+        <button id="createBtn">Create group</button>
+      </div>
+      <p id="formMsg"></p>
+    </section>
+
+    <section>
+      <h2 id="countText">Study groups</h2>
+      <div id="groupList"></div>
+    </section>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
